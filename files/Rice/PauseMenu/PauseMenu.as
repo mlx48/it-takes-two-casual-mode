@@ -250,12 +250,12 @@ class UPauseMenu : UHazeUserWidget
 	UFUNCTION(BlueprintOverride)
 	FEventReply OnKeyDown(FGeometry Geom, FKeyEvent Event)
 	{
-		if (Event.Key == EKeys::Gamepad_FaceButton_Top
-			|| Event.Key == EKeys::Gamepad_FaceButton_Left)
+		if (Event.Key == EKeys::Gamepad_FaceButton_Top || Event.Key == EKeys::F2
+			|| Event.Key == EKeys::Gamepad_FaceButton_Left || Event.Key == EKeys::F1)
 		{
 			CheckCasualPressTimeout();
 
-			if (Event.Key == EKeys::Gamepad_FaceButton_Top)
+			if (Event.Key == EKeys::Gamepad_FaceButton_Top || Event.Key == EKeys::F2)
 				YPressCount += 1;
 			else
 				XPressCount += 1;
