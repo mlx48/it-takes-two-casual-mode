@@ -39,7 +39,6 @@ class UAccessibilityChatWidget : UHazeUserWidget
 	private double NextDebugChatMessage = 0.0;
 	private double LastBrowseInput = 0.0;
 	private int DebugChatNumber = 0;
-	private bool bCasualStyleApplied = false;
 
 	UFUNCTION(BlueprintOverride)
 	void Construct()
@@ -188,18 +187,21 @@ class UAccessibilityChatWidget : UHazeUserWidget
 		UWidget Current = ChatListView;
 		while (Current != nullptr)
 		{
-			UWidget Parent = Current.GetParent();
-			if (Parent == nullptr)
+			UWidget ParentWidget = Current.GetParent();
+			if (ParentWidget == nullptr)
 				return Current;
-			Current = Parent;
+			Current = ParentWidget;
 		}
 		return Current;
 	}
 
 	// Warm cream-gold that matches the game's UI palette (0xffffe0a0 as RGBA).
-	FLinearColor GetCasualTextColor() const
+	FSlateColor GetCasualTextSlateColor() const
 	{
-		return FLinearColor(1.f, 0.878f, 0.628f, 1.f);
+		FSlateColor Color;
+		Color.SpecifiedColor = FLinearColor(1.f, 0.878f, 0.628f, 1.f);
+		Color.ColorUseRule = ESlateColorStylingMode::UseColor_Specified;
+		return Color;
 	}
 
 	void StyleCasualTree(UWidget InWidget)
@@ -210,7 +212,7 @@ class UAccessibilityChatWidget : UHazeUserWidget
 		UImage Img = Cast<UImage>(InWidget);
 		if (Img != nullptr)
 		{
-			Img.SetColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.f));
+			Img.SetRenderOpacity(0.f);
 		}
 		else
 		{
@@ -221,7 +223,7 @@ class UAccessibilityChatWidget : UHazeUserWidget
 
 		UTextBlock Txt = Cast<UTextBlock>(InWidget);
 		if (Txt != nullptr)
-			Txt.SetColorAndOpacity(GetCasualTextColor());
+			Txt.SetColorAndOpacity(GetCasualTextSlateColor());
 
 		UPanelWidget Panel = Cast<UPanelWidget>(InWidget);
 		if (Panel != nullptr)
@@ -233,19 +235,15 @@ class UAccessibilityChatWidget : UHazeUserWidget
 
 	void ApplyCasualChatStyle()
 	{
-		if (ChatListView == nullptr || bCasualStyleApplied)
+		if (ChatListView == nullptr)
 			return;
 
-		// Tint the whole list (and its generated rows) with the warm game-style
-		// color set above.
-		ChatListView.SetColorAndOpacity(GetCasualTextColor());
-
-		// Walk the container tree and make any image/border backdrop invisible.
+		// Walk the container tree and make any image/border backdrop invisible,
+		// and tint the reachable text with the warm game-style color. Re-run
+		// each tick so rows created after the first frame are styled too.
 		UWidget Root = GetCasualChatRoot();
 		if (Root != nullptr)
 			StyleCasualTree(Root);
-
-		bCasualStyleApplied = true;
 	}
 
 	void UpdateRows()
