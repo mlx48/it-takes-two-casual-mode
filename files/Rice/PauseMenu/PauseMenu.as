@@ -50,6 +50,8 @@ class UPauseMenu : UHazeUserWidget
 	int XPressCount = 0;
 	int RPressCount = 0;
 	float LastCasualPressTime = -1.f;
+	// A-plan: whoever opened the pause menu edits only this character.
+	EHazePlayer CasualTarget = EHazePlayer::MAX;
 	bool bAnyMinigamesUnlocked = false;
 	private bool bHasTickedForSound = false;
 
@@ -84,6 +86,7 @@ class UPauseMenu : UHazeUserWidget
 
 		int ControllerId = Game::HazeGameInstance.PauseMenuControllerId;
 		MenuOwner = Online::GetLocalIdentityAssociatedWithInputDevice(ControllerId);
+		CasualTarget = ResolveCasualTarget();
 
 		BP_OnPauseMenuOpened();
 
@@ -208,22 +211,54 @@ class UPauseMenu : UHazeUserWidget
 			ToggleAimAssist();
 	}
 
+	// A-plan: map the pause menu owner back to May or Cody.
+	EHazePlayer ResolveCasualTarget()
+	{
+		if (Lobby::GetLobby() == nullptr)
+			return EHazePlayer::MAX;
+
+		for (auto CheckPlayer : Game::Players)
+		{
+			auto Identity = Lobby::GetIdentityForPlayer(CheckPlayer);
+			if (Identity != nullptr && Identity == MenuOwner)
+				return CheckPlayer.IsCody() ? EHazePlayer::Cody : EHazePlayer::May;
+		}
+		return EHazePlayer::MAX;
+	}
+
 	void ShowCasualModeStatus()
 	{
 		auto ChatWidget = Cast<UAccessibilityChatWidget>(UPauseMenuSingleton::Get().ChatWidget);
 		if (ChatWidget == nullptr)
 			return;
 
-		ChatWidget.SetCasualMessages(
-			"REVIVE  : " + (IsInstantReviveEnabled() ? "ON" : "OFF"),
-			"INFJUMP : " + (IsInfiniteJumpEnabled() ? "ON" : "OFF"),
-			"AIM AID : " + (GetCasualAimMultiplier() > 1.f ? "ON" : "OFF"));
+		FString Title;
+		if (CasualTarget == EHazePlayer::Cody)
+			Title = "CODY";
+		else if (CasualTarget == EHazePlayer::May)
+			Title = "MAY";
+		else
+			Title = "UNKNOWN";
+
+		if (CasualTarget == EHazePlayer::MAX)
+		{
+			ChatWidget.SetCasualStatusMessages(Title, "NO OWNER", "", "");
+			return;
+		}
+
+		ChatWidget.SetCasualStatusMessages(
+			Title,
+			"REVIVE  : " + (IsInstantReviveEnabledFor(CasualTarget) ? "ON" : "OFF"),
+			"INFJUMP : " + (IsInfiniteJumpEnabledFor(CasualTarget) ? "ON" : "OFF"),
+			"AIM AID : " + (GetCasualAimMultiplierFor(CasualTarget) > 1.f ? "ON" : "OFF"));
 	}
 
 	UFUNCTION()
 	void ToggleInstantRevive(bool bSilent = false)
 	{
-		SetCasualInstantRevive(!IsInstantReviveEnabled());
+		if (CasualTarget == EHazePlayer::MAX)
+			return;
+		SetCasualInstantReviveFor(CasualTarget, !IsInstantReviveEnabledFor(CasualTarget));
 		if (!bSilent)
 			ShowCasualModeStatus();
 	}
@@ -231,10 +266,12 @@ class UPauseMenu : UHazeUserWidget
 	UFUNCTION()
 	void ToggleAimAssist()
 	{
-		if (GetCasualAimMultiplier() > 1.f)
-			SetCasualAimMultiplier(1.f);
+		if (CasualTarget == EHazePlayer::MAX)
+			return;
+		if (GetCasualAimMultiplierFor(CasualTarget) > 1.f)
+			SetCasualAimMultiplierFor(CasualTarget, 1.f);
 		else
-			SetCasualAimMultiplier(2.5f);
+			SetCasualAimMultiplierFor(CasualTarget, 2.5f);
 
 		ShowCasualModeStatus();
 	}
@@ -242,7 +279,9 @@ class UPauseMenu : UHazeUserWidget
 	UFUNCTION()
 	void ToggleInfiniteJump(bool bSilent = false)
 	{
-		SetCasualInfiniteJump(!IsInfiniteJumpEnabled());
+		if (CasualTarget == EHazePlayer::MAX)
+			return;
+		SetCasualInfiniteJumpFor(CasualTarget, !IsInfiniteJumpEnabledFor(CasualTarget));
 		if (!bSilent)
 			ShowCasualModeStatus();
 	}

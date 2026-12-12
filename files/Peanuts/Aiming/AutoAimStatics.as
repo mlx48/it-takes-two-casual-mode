@@ -117,7 +117,7 @@ struct FAutoAimState
 		FVector OriginalLineDirectionNormalized = OriginalLineDirection.GetSafeNormal();
 		FVector OriginalLineEnd = OriginalLineStart + OriginalLineDirection.GetSafeNormal() * MaximumDistance;
 
-		float ConfigStrength = AutoAimStrength.GetFloat() * GetCasualAimMultiplier();
+		float ConfigStrength = AutoAimStrength.GetFloat() * GetCasualAimMultiplier(Player);
 
 		// Find the closest auto aim target to our original target point
 		UAutoAimComponent AimComponent = UAutoAimComponent::GetOrCreate(Player);

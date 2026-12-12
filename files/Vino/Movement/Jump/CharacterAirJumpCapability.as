@@ -54,7 +54,7 @@ class UCharacterAirJumpCapability : UCharacterMovementCapability
 			return EHazeNetworkActivation::DontActivate;
 
 		// Casual mode: ignore cooldown and grounded grace period while airborne
-		if (IsInfiniteJumpEnabled())
+		if (IsInfiniteJumpEnabled(Player))
 			return EHazeNetworkActivation::ActivateUsingCrumb;
 
 		float TimeSinceJump = Time::RealTimeSeconds - AirJumpsComp.JumpActivationRealTime;
@@ -194,7 +194,7 @@ class UCharacterAirJumpCapability : UCharacterMovementCapability
 		AirJumpsComp.ConsumeJump();
 
 		// Casual mode: repeat the air jump every time jump is pressed while airborne
-		if (IsInfiniteJumpEnabled()
+		if (IsInfiniteJumpEnabled(Player)
 			&& Time::RealTimeSeconds > RejumpLockoutTime
 			&& !MoveComp.IsGrounded()
 			&& WasActionStarted(ActionNames::MovementJump))

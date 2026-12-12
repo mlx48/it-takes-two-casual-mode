@@ -140,7 +140,7 @@ class UAccessibilityChatWidget : UHazeUserWidget
 		bViewDirty = true;
 	}
 
-	// Casual mode: replace the whole list with three status lines
+	// Casual mode: replace the whole list with a title plus three status lines.
 	// Casual mode: wipe the casual lines when the pause menu closes
 	void ClearCasualMessages()
 	{
@@ -148,9 +148,14 @@ class UAccessibilityChatWidget : UHazeUserWidget
 		bViewDirty = true;
 	}
 
-	void SetCasualMessages(FString L1, FString L2, FString L3)
+	void SetCasualStatusMessages(FString Title, FString L1, FString L2, FString L3)
 	{
 		ChatLines.Reset();
+
+		FChatLineData Head;
+		Head.DisplayText = FText::FromString(Title);
+		Head.Lifetime = 0;
+		ChatLines.Add(Head);
 
 		FChatLineData A;
 		A.DisplayText = FText::FromString(L1);

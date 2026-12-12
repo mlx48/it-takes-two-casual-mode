@@ -285,7 +285,7 @@ class UAutoAimTargetVisualizer : UHazeScriptComponentVisualizer
         FVector EditorCamera = Editor::GetEditorViewLocation();
         float Distance = EditorCamera.Distance(AimComp.WorldLocation);
 
-        float Radius = FMath::Tan(FMath::DegreesToRadians(AimComp.CalculateAutoAimMaxAngle(0.f, 10000.f, Distance, AutoAimStrength.GetFloat() * GetCasualAimMultiplier()))) * Distance;
+        float Radius = FMath::Tan(FMath::DegreesToRadians(AimComp.CalculateAutoAimMaxAngle(0.f, 10000.f, Distance, AutoAimStrength.GetFloat()))) * Distance;
         DrawWireSphere(AimComp.WorldLocation, Radius, Color = FLinearColor::Blue);
     }   
 } 
