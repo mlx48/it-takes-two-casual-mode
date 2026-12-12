@@ -39,11 +39,13 @@ class UAccessibilityChatWidget : UHazeUserWidget
 	private double NextDebugChatMessage = 0.0;
 	private double LastBrowseInput = 0.0;
 	private int DebugChatNumber = 0;
+	private bool bCasualStyleApplied = false;
 
 	UFUNCTION(BlueprintOverride)
 	void Construct()
 	{
 		UPauseMenuSingleton::Get().ChatWidget = this;
+		ApplyCasualChatStyle();
 	}
 
 	UFUNCTION(BlueprintOverride)
@@ -55,6 +57,8 @@ class UAccessibilityChatWidget : UHazeUserWidget
 	UFUNCTION(BlueprintOverride)
 	void Tick(FGeometry Geom, float Timer)
 	{
+		ApplyCasualChatStyle();
+
 		for (auto Line : ChatLines)
 		{
 			Line.Lifetime += Timer;
@@ -173,6 +177,75 @@ class UAccessibilityChatWidget : UHazeUserWidget
 		ChatLines.Add(C);
 
 		bViewDirty = true;
+	}
+
+	// Casual mode style: the accessibility chat widget ships with a black
+	// subtitle backdrop baked into its Blueprint. Remove that backdrop and
+	// recolor the text so the status blends with the game's warm UI instead
+	// of looking like an accessibility overlay.
+	UWidget GetCasualChatRoot()
+	{
+		UWidget Current = ChatListView;
+		while (Current != nullptr)
+		{
+			UWidget Parent = Current.GetParent();
+			if (Parent == nullptr)
+				return Current;
+			Current = Parent;
+		}
+		return Current;
+	}
+
+	// Warm cream-gold that matches the game's UI palette (0xffffe0a0 as RGBA).
+	FLinearColor GetCasualTextColor() const
+	{
+		return FLinearColor(1.f, 0.878f, 0.628f, 1.f);
+	}
+
+	void StyleCasualTree(UWidget InWidget)
+	{
+		if (InWidget == nullptr)
+			return;
+
+		UImage Img = Cast<UImage>(InWidget);
+		if (Img != nullptr)
+		{
+			Img.SetColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.f));
+		}
+		else
+		{
+			UBorder Border = Cast<UBorder>(InWidget);
+			if (Border != nullptr)
+				Border.SetBrushColor(FLinearColor(0.f, 0.f, 0.f, 0.f));
+		}
+
+		UTextBlock Txt = Cast<UTextBlock>(InWidget);
+		if (Txt != nullptr)
+			Txt.SetColorAndOpacity(GetCasualTextColor());
+
+		UPanelWidget Panel = Cast<UPanelWidget>(InWidget);
+		if (Panel != nullptr)
+		{
+			for (auto Child : Panel.GetAllChildren())
+				StyleCasualTree(Child);
+		}
+	}
+
+	void ApplyCasualChatStyle()
+	{
+		if (ChatListView == nullptr || bCasualStyleApplied)
+			return;
+
+		// Tint the whole list (and its generated rows) with the warm game-style
+		// color set above.
+		ChatListView.SetColorAndOpacity(GetCasualTextColor());
+
+		// Walk the container tree and make any image/border backdrop invisible.
+		UWidget Root = GetCasualChatRoot();
+		if (Root != nullptr)
+			StyleCasualTree(Root);
+
+		bCasualStyleApplied = true;
 	}
 
 	void UpdateRows()
