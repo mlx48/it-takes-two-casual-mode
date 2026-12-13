@@ -430,7 +430,7 @@ class UPlayerHealthComponent : UActorComponent
 		if (GodMode == EGodMode::Jesus)
 			return false;
 
-		if (IsInstantReviveEnabled(Player))
+		if (IsInstantReviveEnabled())
 			return false;
 		if ((CurrentHealth - Amount) >= KINDA_SMALL_NUMBER)
 			return false;
@@ -449,7 +449,7 @@ class UPlayerHealthComponent : UActorComponent
 			return false;
 
 		// Casual mode: instead of dying, refill health on the spot
-		if (IsInstantReviveEnabled(Player) && (CurrentHealth - Amount) < KINDA_SMALL_NUMBER)
+		if (IsInstantReviveEnabled() && (CurrentHealth - Amount) < KINDA_SMALL_NUMBER)
 		{
 			CurrentHealth = 1.f;
 			RecentlyLostHealth = 0.f;

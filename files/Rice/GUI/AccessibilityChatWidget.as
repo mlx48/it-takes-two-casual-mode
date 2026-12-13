@@ -44,7 +44,6 @@ class UAccessibilityChatWidget : UHazeUserWidget
 	void Construct()
 	{
 		UPauseMenuSingleton::Get().ChatWidget = this;
-		ApplyCasualChatStyle();
 	}
 
 	UFUNCTION(BlueprintOverride)
@@ -56,8 +55,6 @@ class UAccessibilityChatWidget : UHazeUserWidget
 	UFUNCTION(BlueprintOverride)
 	void Tick(FGeometry Geom, float Timer)
 	{
-		ApplyCasualChatStyle();
-
 		for (auto Line : ChatLines)
 		{
 			Line.Lifetime += Timer;
@@ -143,7 +140,7 @@ class UAccessibilityChatWidget : UHazeUserWidget
 		bViewDirty = true;
 	}
 
-	// Casual mode: replace the whole list with a title plus three status lines.
+	// Casual mode: replace the whole list with three status lines
 	// Casual mode: wipe the casual lines when the pause menu closes
 	void ClearCasualMessages()
 	{
@@ -151,14 +148,9 @@ class UAccessibilityChatWidget : UHazeUserWidget
 		bViewDirty = true;
 	}
 
-	void SetCasualStatusMessages(FString Title, FString L1, FString L2, FString L3)
+	void SetCasualMessages(FString L1, FString L2, FString L3)
 	{
 		ChatLines.Reset();
-
-		FChatLineData Head;
-		Head.DisplayText = FText::FromString(Title);
-		Head.Lifetime = 0;
-		ChatLines.Add(Head);
 
 		FChatLineData A;
 		A.DisplayText = FText::FromString(L1);
@@ -176,74 +168,6 @@ class UAccessibilityChatWidget : UHazeUserWidget
 		ChatLines.Add(C);
 
 		bViewDirty = true;
-	}
-
-	// Casual mode style: the accessibility chat widget ships with a black
-	// subtitle backdrop baked into its Blueprint. Remove that backdrop and
-	// recolor the text so the status blends with the game's warm UI instead
-	// of looking like an accessibility overlay.
-	UWidget GetCasualChatRoot()
-	{
-		UWidget Current = ChatListView;
-		while (Current != nullptr)
-		{
-			UWidget ParentWidget = Current.GetParent();
-			if (ParentWidget == nullptr)
-				return Current;
-			Current = ParentWidget;
-		}
-		return Current;
-	}
-
-	// Warm cream-gold that matches the game's UI palette (0xffffe0a0 as RGBA).
-	FSlateColor GetCasualTextSlateColor() const
-	{
-		FSlateColor Color;
-		Color.SpecifiedColor = FLinearColor(1.f, 0.878f, 0.628f, 1.f);
-		Color.ColorUseRule = ESlateColorStylingMode::UseColor_Specified;
-		return Color;
-	}
-
-	void StyleCasualTree(UWidget InWidget)
-	{
-		if (InWidget == nullptr)
-			return;
-
-		UImage Img = Cast<UImage>(InWidget);
-		if (Img != nullptr)
-		{
-			Img.SetRenderOpacity(0.f);
-		}
-		else
-		{
-			UBorder Border = Cast<UBorder>(InWidget);
-			if (Border != nullptr)
-				Border.SetBrushColor(FLinearColor(0.f, 0.f, 0.f, 0.f));
-		}
-
-		UTextBlock Txt = Cast<UTextBlock>(InWidget);
-		if (Txt != nullptr)
-			Txt.SetColorAndOpacity(GetCasualTextSlateColor());
-
-		UPanelWidget Panel = Cast<UPanelWidget>(InWidget);
-		if (Panel != nullptr)
-		{
-			for (auto Child : Panel.GetAllChildren())
-				StyleCasualTree(Child);
-		}
-	}
-
-	void ApplyCasualChatStyle()
-	{
-		if (ChatListView == nullptr)
-			return;
-
-		// Walk the container tree and make any image/border backdrop invisible,
-		// and tint the reachable text with the warm game-style color. Re-run
-		// each tick so rows created after the first frame are styled too.
-		UWidget Root = GetCasualChatRoot();
-		if (Root != nullptr)
-			StyleCasualTree(Root);
 	}
 
 	void UpdateRows()

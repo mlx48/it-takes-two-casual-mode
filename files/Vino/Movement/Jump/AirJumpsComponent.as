@@ -1,5 +1,4 @@
 import Vino.Control.CasualModeSettings;
-import Vino.Characters.PlayerCharacter;
 
 class UCharacterAirJumpsComponent : UActorComponent
 {
@@ -15,7 +14,7 @@ class UCharacterAirJumpsComponent : UActorComponent
 	// Will return true if you have enough air jump charges, and will consume a charge
 	bool ConsumeJump()
 	{
-		if (IsInfiniteJumpEnabled(Cast<AHazePlayerCharacter>(Owner)))
+		if (IsInfiniteJumpEnabled())
 		{
 			JumpCharges = ChargesMax;
 			return true;
@@ -87,7 +86,7 @@ class UCharacterAirJumpsComponent : UActorComponent
 
 	bool CanJump() const
 	{
-		if (IsInfiniteJumpEnabled(Cast<AHazePlayerCharacter>(Owner)))
+		if (IsInfiniteJumpEnabled())
 			return true;
 
 		return JumpCharges > 0;

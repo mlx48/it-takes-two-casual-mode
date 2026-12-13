@@ -45,13 +45,10 @@ class UPauseMenu : UHazeUserWidget
 	bool ReleaseMouseOnClose = true;
 	bool bBackDown = false;
 
-	// Casual mode: double tap Y / X / R3 inside the pause menu
-	int YPressCount = 0;
+	// Casual mode: tap X once / twice / three times inside the pause menu
 	int XPressCount = 0;
 	int RPressCount = 0;
 	float LastCasualPressTime = -1.f;
-	// A-plan: whoever opened the pause menu edits only this character.
-	EHazePlayer CasualTarget = EHazePlayer::MAX;
 	bool bAnyMinigamesUnlocked = false;
 	private bool bHasTickedForSound = false;
 
@@ -86,7 +83,6 @@ class UPauseMenu : UHazeUserWidget
 
 		int ControllerId = Game::HazeGameInstance.PauseMenuControllerId;
 		MenuOwner = Online::GetLocalIdentityAssociatedWithInputDevice(ControllerId);
-		CasualTarget = ResolveCasualTarget();
 
 		BP_OnPauseMenuOpened();
 
@@ -196,34 +192,16 @@ class UPauseMenu : UHazeUserWidget
 		if (Now - LastCasualPressTime < 0.45f)
 			return;
 
-		int Y = YPressCount;
 		int X = XPressCount;
-		YPressCount = 0;
 		XPressCount = 0;
 		LastCasualPressTime = -1.f;
 
-		if (Y >= 3)
+		if (X == 1)
 			ToggleInstantRevive();
-
-		if (X == 2)
+		else if (X == 2)
 			ToggleInfiniteJump(false);
 		else if (X >= 3)
 			ToggleAimAssist();
-	}
-
-	// A-plan: map the pause menu owner back to May or Cody.
-	EHazePlayer ResolveCasualTarget()
-	{
-		if (Lobby::GetLobby() == nullptr)
-			return EHazePlayer::MAX;
-
-		for (auto CheckPlayer : Game::Players)
-		{
-			auto Identity = Lobby::GetIdentityForPlayer(CheckPlayer);
-			if (Identity != nullptr && Identity == MenuOwner)
-				return CheckPlayer.IsCody() ? EHazePlayer::Cody : EHazePlayer::May;
-		}
-		return EHazePlayer::MAX;
 	}
 
 	void ShowCasualModeStatus()
@@ -232,33 +210,16 @@ class UPauseMenu : UHazeUserWidget
 		if (ChatWidget == nullptr)
 			return;
 
-		FString Title;
-		if (CasualTarget == EHazePlayer::Cody)
-			Title = "CODY";
-		else if (CasualTarget == EHazePlayer::May)
-			Title = "MAY";
-		else
-			Title = "UNKNOWN";
-
-		if (CasualTarget == EHazePlayer::MAX)
-		{
-			ChatWidget.SetCasualStatusMessages(Title, "NO OWNER", "", "");
-			return;
-		}
-
-		ChatWidget.SetCasualStatusMessages(
-			Title,
-			"REVIVE  : " + (IsInstantReviveEnabledFor(CasualTarget) ? "ON" : "OFF"),
-			"INFJUMP : " + (IsInfiniteJumpEnabledFor(CasualTarget) ? "ON" : "OFF"),
-			"AIM AID : " + (GetCasualAimMultiplierFor(CasualTarget) > 1.f ? "ON" : "OFF"));
+		ChatWidget.SetCasualMessages(
+			"REVIVE  : " + (IsInstantReviveEnabled() ? "ON" : "OFF"),
+			"INFJUMP : " + (IsInfiniteJumpEnabled() ? "ON" : "OFF"),
+			"AIM AID : " + (GetCasualAimMultiplier() > 1.f ? "ON" : "OFF"));
 	}
 
 	UFUNCTION()
 	void ToggleInstantRevive(bool bSilent = false)
 	{
-		if (CasualTarget == EHazePlayer::MAX)
-			return;
-		SetCasualInstantReviveFor(CasualTarget, !IsInstantReviveEnabledFor(CasualTarget));
+		SetCasualInstantRevive(!IsInstantReviveEnabled());
 		if (!bSilent)
 			ShowCasualModeStatus();
 	}
@@ -266,12 +227,10 @@ class UPauseMenu : UHazeUserWidget
 	UFUNCTION()
 	void ToggleAimAssist()
 	{
-		if (CasualTarget == EHazePlayer::MAX)
-			return;
-		if (GetCasualAimMultiplierFor(CasualTarget) > 1.f)
-			SetCasualAimMultiplierFor(CasualTarget, 1.f);
+		if (GetCasualAimMultiplier() > 1.f)
+			SetCasualAimMultiplier(1.f);
 		else
-			SetCasualAimMultiplierFor(CasualTarget, 2.5f);
+			SetCasualAimMultiplier(2.5f);
 
 		ShowCasualModeStatus();
 	}
@@ -279,9 +238,7 @@ class UPauseMenu : UHazeUserWidget
 	UFUNCTION()
 	void ToggleInfiniteJump(bool bSilent = false)
 	{
-		if (CasualTarget == EHazePlayer::MAX)
-			return;
-		SetCasualInfiniteJumpFor(CasualTarget, !IsInfiniteJumpEnabledFor(CasualTarget));
+		SetCasualInfiniteJump(!IsInfiniteJumpEnabled());
 		if (!bSilent)
 			ShowCasualModeStatus();
 	}
@@ -289,15 +246,11 @@ class UPauseMenu : UHazeUserWidget
 	UFUNCTION(BlueprintOverride)
 	FEventReply OnKeyDown(FGeometry Geom, FKeyEvent Event)
 	{
-		if (Event.Key == EKeys::Gamepad_FaceButton_Top || Event.Key == EKeys::F2
-			|| Event.Key == EKeys::Gamepad_FaceButton_Left || Event.Key == EKeys::F1)
+		if (Event.Key == EKeys::Gamepad_FaceButton_Left || Event.Key == EKeys::F1)
 		{
 			CheckCasualPressTimeout();
 
-			if (Event.Key == EKeys::Gamepad_FaceButton_Top || Event.Key == EKeys::F2)
-				YPressCount += 1;
-			else
-				XPressCount += 1;
+			XPressCount += 1;
 
 			LastCasualPressTime = Time::RealTimeSeconds;
 
