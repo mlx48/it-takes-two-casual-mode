@@ -212,7 +212,7 @@ class UPauseMenu : UHazeUserWidget
 
 		ChatWidget.SetCasualMessages(
 			"REVIVE  : " + (IsInstantReviveEnabled() ? "ON" : "OFF"),
-			"INFJUMP : " + (IsInfiniteJumpEnabled() ? "ON" : "OFF"),
+			"FLIGHT : " + (IsInfiniteJumpEnabled() ? "ON" : "OFF"),
 			"AIM AID : " + (GetCasualAimMultiplier() > 1.f ? "ON" : "OFF"));
 	}
 

@@ -25,7 +25,13 @@ class UCharacterAirJumpCapability : UCharacterMovementCapability
 	float JumpTime = 0.f;
 	float JumpHeight = 0.f;
 	bool bStartedDecending = false;
-	float RejumpLockoutTime = 0.f;
+	bool bHoldingJump = false;
+
+	// 飞行：按住跳跃时的持续爬升速度（手感可在此调整）
+	const float FlightClimbSpeed = 800.f;
+
+	// 飞行：空中横移速度
+	const float FlightHorizontalSpeed = 1500.f;
 
 	AHazePlayerCharacter Player;
 	UCharacterAirJumpsComponent AirJumpsComp;
@@ -83,6 +89,10 @@ class UCharacterAirJumpCapability : UCharacterMovementCapability
 		if (MoveComp.UpHit.bBlockingHit)
 			return EHazeNetworkDeactivation::DeactivateUsingCrumb;
 
+		// 飞行：松开跳跃即退出，交还原生重力
+		if (IsInfiniteJumpEnabled() && !IsActioning(ActionNames::MovementJump))
+			return EHazeNetworkDeactivation::DeactivateUsingCrumb;
+
 		// If any impulses are applied, cancel the jump
 		FVector Impulse = FVector::ZeroVector;
 		MoveComp.GetAccumulatedImpulse(Impulse);
@@ -128,9 +138,9 @@ class UCharacterAirJumpCapability : UCharacterMovementCapability
 		Player.ApplyPivotLagMax(FVector(200.f, 200.f, 800.f), this, EHazeCameraPriority::Low);
 
 		bStartedDecending = false;
+		bHoldingJump = true;
 		JumpHeight = CurrentHeight;
 		JumpTime = Time::GetGameTimeSeconds();
-		RejumpLockoutTime = Time::RealTimeSeconds + 0.06f;
 	}
 
 	UFUNCTION(BlueprintOverride)
@@ -166,15 +176,26 @@ class UCharacterAirJumpCapability : UCharacterMovementCapability
 	{
 		if(HasControl())
 		{
-			FVector VerticalVelocity = FVector::ZeroVector;
-			VerticalVelocity = JumpData.CalculateJumpVelocity(DeltaTime, false, MoveComp);
-
 			FVector Input = GetAttributeVector(AttributeVectorNames::MovementDirection);
-			float MoveSpeed = MoveComp.HorizontalAirSpeed;
+			FVector WorldUp = MoveComp.WorldUp;
 
-			FrameMoveData.ApplyDelta(GetHorizontalAirDeltaMovement(DeltaTime, Input, MoveSpeed));
+			if (IsInfiniteJumpEnabled() && bHoldingJump)
+			{
+				// 飞行：水平直接给定目标速度（持续保持，不被基础空中运动拉回），垂直维持爬升
+				FVector HorizontalDir = Input.ConstrainToPlane(WorldUp);
+				FVector HorizontalVelocity = HorizontalDir.GetSafeNormal() * FlightHorizontalSpeed;
+				FVector VerticalVelocity = WorldUp * FlightClimbSpeed;
+
+				FrameMoveData.ApplyVelocity(HorizontalVelocity);
+				FrameMoveData.ApplyVelocity(VerticalVelocity);
+			}
+			else
+			{
+				FrameMoveData.ApplyDelta(GetHorizontalAirDeltaMovement(DeltaTime, Input, MoveComp.HorizontalAirSpeed));
+				FrameMoveData.ApplyVelocity(JumpData.CalculateJumpVelocity(DeltaTime, false, MoveComp));
+			}
+
 			FrameMoveData.ApplyAndConsumeImpulses();
-			FrameMoveData.ApplyVelocity(VerticalVelocity);
 		}
 		else
 		{
@@ -193,19 +214,8 @@ class UCharacterAirJumpCapability : UCharacterMovementCapability
 	{
 		AirJumpsComp.ConsumeJump();
 
-		// Casual mode: repeat the air jump every time jump is pressed while airborne
-		if (IsInfiniteJumpEnabled()
-			&& Time::RealTimeSeconds > RejumpLockoutTime
-			&& !MoveComp.IsGrounded()
-			&& WasActionStarted(ActionNames::MovementJump))
-		{
-			FVector HorizVel = MoveComp.Velocity.ConstrainToPlane(MoveComp.WorldUp);
-			MoveComp.SetVelocity(HorizVel);
-			JumpData.StartJump(MoveComp.JumpSettings.AirJumpImpulse + MoveComp.JumpOffInheritedVerticalVelocity.Size());
-			bStartedDecending = false;
-			AirJumpsComp.JumpActivationRealTime = Time::RealTimeSeconds;
-			RejumpLockoutTime = Time::RealTimeSeconds + 0.06f;
-		}
+		// 记录跳跃键是否仍被按住（飞行爬升依据）
+		bHoldingJump = IsActioning(ActionNames::MovementJump);
 
 		// Finalize Movement
 		FHazeFrameMovement ThisFrameMove = MoveComp.MakeFrameMovement(n"DoubleJump");
